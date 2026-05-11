@@ -1,10 +1,10 @@
 import { MarkdownView, ObsidianProtocolData, Plugin } from "obsidian";
 
 import {
-  getCurrentDateCommand,
-  getCurrentTimeCommand,
-  getNowCommand,
-  getParseCommand,
+    getCurrentDateCommand,
+    getCurrentTimeCommand,
+    getNowCommand,
+    getParseCommand,
 } from "./commands";
 import ContextAnalyzer from "./context-analyzer";
 import { DateFormatter } from "./date-formatter";
@@ -242,8 +242,8 @@ export default class NaturalLanguageDates extends Plugin {
     }
 
     const result = this.parse(dateString, formatToUse);
-    if (hasTime && this.settings.roundToNearest15Min) {
-      result.date = this.roundDateToNearest15Min(result.date);
+    if (hasTime && this.settings.roundToNearest > 1) {
+      result.date = this.roundDate(result.date);
       result.moment = window.moment(result.date);
       result.formattedString = DateFormatter.format(result.date, formatToUse);
     }
@@ -263,17 +263,18 @@ export default class NaturalLanguageDates extends Plugin {
 
   parseTime(dateString: string): NLDResult {
     const result = this.parse(dateString, this.settings.timeFormat);
-    if (this.settings.roundToNearest15Min) {
-      result.date = this.roundDateToNearest15Min(result.date);
+    if (this.settings.roundToNearest > 1) {
+      result.date = this.roundDate(result.date);
       result.moment = window.moment(result.date);
       result.formattedString = DateFormatter.format(result.date, this.settings.timeFormat);
     }
     return result;
   }
 
-  private roundDateToNearest15Min(date: Date): Date {
+  private roundDate(date: Date): Date {
+    const n = this.settings.roundToNearest;
     const m = window.moment(date);
-    m.minutes(Math.round(m.minutes() / 15) * 15)
+    m.minutes(Math.round(m.minutes() / n) * n)
       .seconds(0)
       .milliseconds(0);
     return m.toDate();

@@ -1,16 +1,15 @@
 import {
-  App,
-  Editor,
-  EditorPosition,
-  EditorSuggest,
-  EditorSuggestContext,
-  EditorSuggestTriggerInfo,
-  MarkdownView,
-  TFile,
+    App,
+    Editor,
+    EditorPosition,
+    EditorSuggest,
+    EditorSuggestContext,
+    EditorSuggestTriggerInfo,
+    TFile,
 } from "obsidian";
 import type NaturalLanguageDates from "src/main";
-import t from "../lang/helper";
 import { generateMarkdownLink } from "src/utils";
+import t from "../lang/helper";
 
 export default class DateSuggest extends EditorSuggest<string> {
   private plugin: NaturalLanguageDates;
@@ -324,8 +323,8 @@ export default class DateSuggest extends EditorSuggest<string> {
   }
 
   selectSuggestion(suggestion: string, event: KeyboardEvent | MouseEvent): void {
-    const activeView = this.app.workspace.getActiveViewOfType(MarkdownView);
-    if (!activeView) {
+    const editor = this.context?.editor;
+    if (!editor) {
       return;
     }
 
@@ -354,6 +353,14 @@ export default class DateSuggest extends EditorSuggest<string> {
     if (this.suggestionIsTime(suggestion)) {
       const timePart = suggestion.substring(5);
       dateStr = this.plugin.parseTime(timePart).formattedString;
+      makeIntoLink = false;
+    } else if (
+      this.plugin.settings.nowTimeOnly &&
+      this.plugin.settings.languages.some(
+        (lang) => suggestion.toLowerCase() === t("now", lang).toLowerCase(),
+      )
+    ) {
+      dateStr = this.plugin.parseTime(suggestion).formattedString;
       makeIntoLink = false;
     } else {
       // Vérifier d'abord si c'est une plage de dates
@@ -424,12 +431,7 @@ export default class DateSuggest extends EditorSuggest<string> {
       dateStr = generateMarkdownLink(this.app, dateStr, includeAlias ? suggestion : undefined);
     }
 
-    if (!this.context) {
-      console.error("DateSuggest: context is undefined");
-      return;
-    }
-
-    activeView.editor.replaceRange(dateStr, this.context.start, this.context.end);
+    editor.replaceRange(dateStr, this.context.start, this.context.end);
 
     // Enregistrer la sélection dans l'historique (de manière asynchrone)
     if (
@@ -449,14 +451,15 @@ export default class DateSuggest extends EditorSuggest<string> {
     }
 
     const triggerPhrase = this.plugin.settings.autocompleteTriggerPhrase;
-    const startPos = this.context?.start || {
-      line: cursor.line,
-      ch: cursor.ch - triggerPhrase.length,
-    };
+    const startPos =
+      this.context?.start?.line === cursor.line
+        ? this.context.start
+        : {
+            line: cursor.line,
+            ch: cursor.ch - triggerPhrase.length,
+          };
 
-    const query = editor.getRange(startPos, cursor);
-
-    if (!query.startsWith(triggerPhrase)) {
+    if (!editor.getRange(startPos, cursor).startsWith(triggerPhrase)) {
       return null;
     }
 

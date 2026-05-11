@@ -18,6 +18,7 @@ export interface NLDSettings {
   isAutosuggestEnabled: boolean;
 
   format: string;
+  nowTimeOnly: boolean;
   timeFormat: string;
   separator: string;
   weekStart: DayOfWeek;
@@ -36,7 +37,7 @@ export interface NLDSettings {
   modalToggleLink: boolean;
   modalMomentFormat: string;
 
-  roundToNearest15Min: boolean;
+  roundToNearest: number;
 
   // Smart suggestions
   enableSmartSuggestions: boolean;
@@ -50,6 +51,7 @@ export const DEFAULT_SETTINGS: NLDSettings = {
   isAutosuggestEnabled: true,
 
   format: "YYYY-MM-DD",
+  nowTimeOnly: false,
   timeFormat: "HH:mm",
   separator: " ",
   weekStart: "locale-default",
@@ -68,7 +70,7 @@ export const DEFAULT_SETTINGS: NLDSettings = {
   modalToggleLink: false,
   modalMomentFormat: "YYYY-MM-DD HH:mm",
 
-  roundToNearest15Min: false,
+  roundToNearest: 0,
 
   // Smart suggestions
   enableSmartSuggestions: true,
@@ -158,6 +160,16 @@ export class NLDSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName("Insert 'now' as time only")
+      .setDesc("When using @now or the 'Insert current date and time' command, insert only the time (HH:mm) instead of [[date]] time")
+      .addToggle((toggle) =>
+        toggle.setValue(this.plugin.settings.nowTimeOnly).onChange(async (value) => {
+          this.plugin.settings.nowTimeOnly = value;
+          await this.plugin.saveSettings();
+        }),
+      );
+
+    new Setting(containerEl)
       .setName("Separator")
       .setDesc("Separator between date and time for entries that have both")
       .addText((text) =>
@@ -171,13 +183,17 @@ export class NLDSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("Round time to nearest 15 minutes")
-      .setDesc("When a time is parsed, round it to the nearest 15-minute interval")
-      .addToggle((toggle) =>
-        toggle.setValue(this.plugin.settings.roundToNearest15Min).onChange(async (value) => {
-          this.plugin.settings.roundToNearest15Min = value;
-          await this.plugin.saveSettings();
-        }),
+      .setName("Round time to nearest N minutes")
+      .setDesc("Round parsed times to the nearest interval. Set to 0 or 1 to disable.")
+      .addText((text) =>
+        text
+          .setPlaceholder("0")
+          .setValue(String(this.plugin.settings.roundToNearest))
+          .onChange(async (value) => {
+            const n = parseInt(value, 10);
+            this.plugin.settings.roundToNearest = isNaN(n) ? 0 : n;
+            await this.plugin.saveSettings();
+          }),
       );
 
     new Setting(containerEl).setHeading().setName("Date autosuggest");

@@ -1,7 +1,7 @@
 import { MarkdownView } from "obsidian";
-import { adjustCursor, getSelectedText } from "./utils";
-import NaturalLanguageDates from "./main";
 import t from "./lang/helper";
+import NaturalLanguageDates from "./main";
+import { adjustCursor, getSelectedText } from "./utils";
 
 export function getParseCommand(plugin: NaturalLanguageDates, mode: string): void {
   const { workspace } = plugin.app;
@@ -125,8 +125,16 @@ export function insertMomentCommand(plugin: NaturalLanguageDates, date: Date, fo
 }
 
 export function getNowCommand(plugin: NaturalLanguageDates): void {
-  const format = `${plugin.settings.format}${plugin.settings.separator}${plugin.settings.timeFormat}`;
-  const date = new Date();
+  const format = plugin.settings.nowTimeOnly
+    ? plugin.settings.timeFormat
+    : `${plugin.settings.format}${plugin.settings.separator}${plugin.settings.timeFormat}`;
+  let date = new Date();
+  if (plugin.settings.roundToNearest > 1) {
+    const n = plugin.settings.roundToNearest;
+    const m = window.moment(date);
+    m.minutes(Math.round(m.minutes() / n) * n).seconds(0).milliseconds(0);
+    date = m.toDate();
+  }
   insertMomentCommand(plugin, date, format);
 }
 

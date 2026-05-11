@@ -468,7 +468,7 @@ export default class NLDParser {
       // Check "now" in all languages
       for (const lang of this.languages) {
         if (t("now", lang).toLowerCase() === text) {
-          return this.cacheAndReturn(cacheKey, new Date());
+          return new Date();
         }
       }
       // Check "today" in all languages
