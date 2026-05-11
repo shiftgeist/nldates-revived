@@ -54,13 +54,13 @@ export default class HistoryManager {
       const configDir = this.plugin.app.vault.configDir;
       const path = normalizePath(`${configDir}/${HISTORY_FILE}`);
       const dir = path.substring(0, path.lastIndexOf("/"));
-      
+
       // Créer le dossier si nécessaire
       const dirExists = await this.plugin.app.vault.adapter.exists(dir);
       if (!dirExists) {
         await this.plugin.app.vault.adapter.mkdir(dir);
       }
-      
+
       await this.plugin.app.vault.adapter.write(path, JSON.stringify(this.history, null, 2));
     } catch (error) {
       console.error("Erreur lors de la sauvegarde de l'historique:", error);
@@ -75,12 +75,12 @@ export default class HistoryManager {
     if (!suggestion || suggestion.length === 0) {
       return suggestion;
     }
-    
+
     const trimmed = suggestion.trim();
     if (trimmed.length === 0) {
       return trimmed;
     }
-    
+
     // Capitaliser la première lettre (gère les caractères Unicode)
     return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
   }
@@ -110,7 +110,7 @@ export default class HistoryManager {
     this.updateCache();
 
     // Sauvegarder (de manière asynchrone, ne pas bloquer)
-    this.saveHistory().catch(err => {
+    this.saveHistory().catch((err) => {
       console.error("Erreur lors de la sauvegarde de l'historique:", err);
     });
   }
@@ -120,13 +120,13 @@ export default class HistoryManager {
    */
   private trimHistory(): void {
     const entries = Object.entries(this.history);
-    
+
     // Trier par fréquence (décroissant)
     entries.sort((a, b) => b[1] - a[1]);
-    
+
     // Garder uniquement les MAX_HISTORY_SIZE entrées les plus fréquentes
     const trimmed = entries.slice(0, MAX_HISTORY_SIZE);
-    
+
     this.history = Object.fromEntries(trimmed);
   }
 
@@ -143,14 +143,14 @@ export default class HistoryManager {
    */
   private updateCache(): void {
     const entries = Object.entries(this.history);
-    
+
     // Trier par fréquence (décroissant)
     entries.sort((a, b) => b[1] - a[1]);
-    
+
     // Mettre en cache les top suggestions avec la première lettre capitalisée
-    this.cachedTopSuggestions = entries.slice(0, 50).map(([suggestion]) => 
-      this.normalizeSuggestion(suggestion)
-    );
+    this.cachedTopSuggestions = entries
+      .slice(0, 50)
+      .map(([suggestion]) => this.normalizeSuggestion(suggestion));
     this.cacheValid = true;
   }
 

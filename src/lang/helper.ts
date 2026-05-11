@@ -1,14 +1,14 @@
-import i18n from 'roddeh-i18n';
+import i18n from "roddeh-i18n";
 
-import en from './en';
-import ja from './ja';
-import fr from './fr';
-import pt from './pt';
-import de from './de';
-import nl from './nl';
-import es from './es';
-import it from './it';
-import ru from './ru';
+import en from "./en";
+import ja from "./ja";
+import fr from "./fr";
+import pt from "./pt";
+import de from "./de";
+import nl from "./nl";
+import es from "./es";
+import it from "./it";
+import ru from "./ru";
 
 const notFoundDefault = "NOTFOUND" as const;
 
@@ -26,9 +26,25 @@ export default function t(key: string, lang: string, variables?: Record<string, 
   };
 
   // Access languages dynamically
-  const langTranslator = (languages as unknown as Record<string, (key: string, defaultValue: string, variables?: Record<string, string>) => string>)[lang];
-  const translation = langTranslator ? langTranslator(key, notFoundDefault, variables) : notFoundDefault;
-  
-  const enTranslator = (languages as unknown as Record<string, (key: string, variables?: Record<string, string>) => string>)["en"];
-  return translation === notFoundDefault ? (enTranslator ? enTranslator(key, variables) : key) : translation;
+  const langTranslator = (
+    languages as unknown as Record<
+      string,
+      (key: string, defaultValue: string, variables?: Record<string, string>) => string
+    >
+  )[lang];
+  const translation = langTranslator
+    ? langTranslator(key, notFoundDefault, variables)
+    : notFoundDefault;
+
+  const enTranslator = (
+    languages as unknown as Record<
+      string,
+      (key: string, variables?: Record<string, string>) => string
+    >
+  )["en"];
+  return translation === notFoundDefault
+    ? enTranslator
+      ? enTranslator(key, variables)
+      : key
+    : translation;
 }

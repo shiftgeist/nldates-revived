@@ -1,21 +1,21 @@
 import { MarkdownView, ObsidianProtocolData, Plugin } from "obsidian";
 
-import DatePickerModal from "./modals/date-picker";
-import NLDParser, { NLDResult } from "./parser";
-import { NLDSettingsTab, NLDSettings, DEFAULT_SETTINGS } from "./settings";
-import DateSuggest from "./suggest/date-suggest";
 import {
-  getParseCommand,
   getCurrentDateCommand,
   getCurrentTimeCommand,
   getNowCommand,
+  getParseCommand,
 } from "./commands";
-import { getOrCreateDailyNote, parseTruthy } from "./utils";
-import { DateFormatter } from "./date-formatter";
-import HistoryManager from "./history-manager";
 import ContextAnalyzer from "./context-analyzer";
+import { DateFormatter } from "./date-formatter";
+import { ErrorCodes, NLDParseError } from "./errors";
+import HistoryManager from "./history-manager";
 import { logger } from "./logger";
-import { NLDParseError, ErrorCodes } from "./errors";
+import DatePickerModal from "./modals/date-picker";
+import NLDParser, { NLDResult } from "./parser";
+import { DEFAULT_SETTINGS, NLDSettings, NLDSettingsTab } from "./settings";
+import DateSuggest from "./suggest/date-suggest";
+import { getOrCreateDailyNote, parseTruthy } from "./utils";
 
 export default class NaturalLanguageDates extends Plugin {
   public parser: NLDParser;
@@ -25,16 +25,16 @@ export default class NaturalLanguageDates extends Plugin {
 
   async onload(): Promise<void> {
     await this.loadSettings();
-    
+
     // Initialize parser immediately (no need to wait for onLayoutReady)
     this.resetParser();
 
     // Initialize smart suggestion managers
     this.historyManager = new HistoryManager(this);
     this.contextAnalyzer = new ContextAnalyzer(this.app, this);
-    
+
     // Initialize history asynchronously
-    this.historyManager.initialize().catch(err => {
+    this.historyManager.initialize().catch((err) => {
       logger.error("Error initializing history", { error: err });
     });
 
@@ -101,40 +101,43 @@ export default class NaturalLanguageDates extends Plugin {
       this.parser = new NLDParser(this.settings.languages);
       logger.debug("Parser initialized successfully", { languages: this.settings.languages });
     } catch (error) {
-      const parseError = error instanceof NLDParseError 
-        ? error 
-        : new NLDParseError(
-            'Failed to initialize parser',
-            ErrorCodes.PARSER_INIT_FAILED,
-            'error',
-            { originalError: error, languages: this.settings.languages }
-          );
-      
-      logger.error('Failed to initialize parser', {
+      const parseError =
+        error instanceof NLDParseError
+          ? error
+          : new NLDParseError(
+              "Failed to initialize parser",
+              ErrorCodes.PARSER_INIT_FAILED,
+              "error",
+              { originalError: error, languages: this.settings.languages },
+            );
+
+      logger.error("Failed to initialize parser", {
         code: parseError.code,
         error: parseError.message,
         context: parseError.context,
       });
-      
+
       // Create parser with English as default in case of error to prevent plugin from crashing completely
       try {
-        this.parser = new NLDParser(['en']);
-        logger.info('Parser initialized with English fallback');
-        
+        this.parser = new NLDParser(["en"]);
+        logger.info("Parser initialized with English fallback");
+
         // Notifier l'utilisateur uniquement pour les erreurs critiques
         this.app.notifications.create({
-          msg: 'Natural Language Dates: Failed to initialize with selected languages. Using English as fallback.',
+          msg: "Natural Language Dates: Failed to initialize with selected languages. Using English as fallback.",
           duration: 5000,
         });
       } catch (fallbackError) {
-        logger.error('Failed to initialize parser even with English fallback', { error: fallbackError });
+        logger.error("Failed to initialize parser even with English fallback", {
+          error: fallbackError,
+        });
         this.app.notifications.create({
-          msg: 'Natural Language Dates: Critical error - parser initialization failed. Please restart Obsidian.',
+          msg: "Natural Language Dates: Critical error - parser initialization failed. Please restart Obsidian.",
           duration: 10000,
         });
       }
     }
-    
+
     // Reset context patterns when languages change
     if (this.contextAnalyzer) {
       this.contextAnalyzer.resetPatterns();
@@ -148,12 +151,12 @@ export default class NaturalLanguageDates extends Plugin {
   async loadSettings(): Promise<void> {
     const loadedData = await this.loadData();
     this.settings = Object.assign({}, DEFAULT_SETTINGS, loadedData);
-    
+
     // Ensure languages is not empty (use default values if necessary)
     if (!this.settings.languages || this.settings.languages.length === 0) {
       this.settings.languages = [...DEFAULT_SETTINGS.languages];
     }
-    
+
     // Synchronize flags with languages array if necessary
     this.syncLanguageFlags();
   }
@@ -161,16 +164,16 @@ export default class NaturalLanguageDates extends Plugin {
   // Synchronizes language flags (english, french, etc.) with languages array
   private syncLanguageFlags(): void {
     const languageMap: { [key: string]: keyof NLDSettings } = {
-      'en': 'english',
-      'ja': 'japanese',
-      'fr': 'french',
-      'de': 'german',
-      'pt': 'portuguese',
-      'nl': 'dutch',
-      'es': 'spanish',
-      'it': 'italian',
+      en: "english",
+      ja: "japanese",
+      fr: "french",
+      de: "german",
+      pt: "portuguese",
+      nl: "dutch",
+      es: "spanish",
+      it: "italian",
     };
-    
+
     // Reset all flags
     this.settings.english = false;
     this.settings.japanese = false;
@@ -180,7 +183,7 @@ export default class NaturalLanguageDates extends Plugin {
     this.settings.dutch = false;
     this.settings.spanish = false;
     this.settings.italian = false;
-    
+
     // Enable flags corresponding to languages in array
     for (const lang of this.settings.languages) {
       const flagKey = languageMap[lang];
@@ -229,16 +232,21 @@ export default class NaturalLanguageDates extends Plugin {
     // 2. If time is detected...
     if (hasTime) {
       const timeFormat = this.settings.timeFormat || "HH:mm";
-      
+
       // TIP: Here we format "Date TIME."
       // But BEWARE: it is the "date-suggest.ts" file that will add the [[ ]].
       // If we don't touch date-suggest, it will make [[Date Time]].
       // To make [[Date]] Time, we have to be clever.
-      
+
       formatToUse = `${formatToUse} ${timeFormat}`;
     }
 
     const result = this.parse(dateString, formatToUse);
+    if (hasTime && this.settings.roundToNearest15Min) {
+      result.date = this.roundDateToNearest15Min(result.date);
+      result.moment = window.moment(result.date);
+      result.formattedString = DateFormatter.format(result.date, formatToUse);
+    }
     return result;
   }
 
@@ -254,7 +262,21 @@ export default class NaturalLanguageDates extends Plugin {
   }
 
   parseTime(dateString: string): NLDResult {
-    return this.parse(dateString, this.settings.timeFormat);
+    const result = this.parse(dateString, this.settings.timeFormat);
+    if (this.settings.roundToNearest15Min) {
+      result.date = this.roundDateToNearest15Min(result.date);
+      result.moment = window.moment(result.date);
+      result.formattedString = DateFormatter.format(result.date, this.settings.timeFormat);
+    }
+    return result;
+  }
+
+  private roundDateToNearest15Min(date: Date): Date {
+    const m = window.moment(date);
+    m.minutes(Math.round(m.minutes() / 15) * 15)
+      .seconds(0)
+      .milliseconds(0);
+    return m.toDate();
   }
 
   hasTimeComponent(text: string): boolean {

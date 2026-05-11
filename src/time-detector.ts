@@ -41,52 +41,62 @@ export class TimeDetector {
    */
   hasTimeComponent(text: string): boolean {
     // 1. If it's "now" in any language, YES.
-    const nowWords = Array.from(this.immediateKeywords).filter(w => 
-      this.languages.some(lang => t('now', lang).toLowerCase() === w)
+    const nowWords = Array.from(this.immediateKeywords).filter((w) =>
+      this.languages.some((lang) => t("now", lang).toLowerCase() === w),
     );
-    if (nowWords.some(w => new RegExp(`^${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i').test(text))) {
+    if (
+      nowWords.some((w) =>
+        new RegExp(`^${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i").test(text),
+      )
+    ) {
       return true;
     }
 
     // 2. First check combinations "in X weeks and Y days"
     const relCombinedMatch = text.match(this.regexRelativeCombined);
     if (relCombinedMatch) {
-        const unitStr1 = relCombinedMatch[2].toLowerCase();
-        const unitStr2 = relCombinedMatch[4].toLowerCase();
-        // If one of the units is hours or minutes -> YES
-        if (unitStr1.startsWith('h') || unitStr1 === 'm' || unitStr1.startsWith('min') ||
-            unitStr2.startsWith('h') || unitStr2 === 'm' || unitStr2.startsWith('min')) {
-            return true;
-        }
-        // Otherwise -> NO (days, weeks, months, years)
-        return false;
+      const unitStr1 = relCombinedMatch[2].toLowerCase();
+      const unitStr2 = relCombinedMatch[4].toLowerCase();
+      // If one of the units is hours or minutes -> YES
+      if (
+        unitStr1.startsWith("h") ||
+        unitStr1 === "m" ||
+        unitStr1.startsWith("min") ||
+        unitStr2.startsWith("h") ||
+        unitStr2 === "m" ||
+        unitStr2.startsWith("min")
+      ) {
+        return true;
+      }
+      // Otherwise -> NO (days, weeks, months, years)
+      return false;
     }
 
     // 3. If it's a simple delay in HOURS or MINUTES -> YES
     const relMatch = text.match(this.regexRelative);
     if (relMatch) {
-        const unitStr = relMatch[2].toLowerCase();
-        // m, min, minutes, h, hours...
-        if (unitStr.startsWith('h') || unitStr === 'm' || unitStr.startsWith('min')) {
-            return true;
-        }
-        // Days, months, years -> NO
-        return false;
+      const unitStr = relMatch[2].toLowerCase();
+      // m, min, minutes, h, hours...
+      if (unitStr.startsWith("h") || unitStr === "m" || unitStr.startsWith("min")) {
+        return true;
+      }
+      // Days, months, years -> NO
+      return false;
     }
 
     // 4. If it's a specific day with time (Next Monday at 3pm) -> YES
     if (this.regexWeekdayWithTime && this.regexWeekdayWithTime.test(text)) {
       return true;
     }
-    
+
     // 5. If it's a specific day without time (Next Monday) or Tomorrow -> NO (Generally we just want the date)
     // If you want time for "Tomorrow", remove the lines below.
     if (this.regexWeekday.test(text)) {
       return false;
     }
-    
+
     // Check today/tomorrow/yesterday keywords in all languages
-    const dateKeywords = ['today', 'tomorrow', 'yesterday'];
+    const dateKeywords = ["today", "tomorrow", "yesterday"];
     const dateWords: string[] = [];
     for (const key of dateKeywords) {
       for (const lang of this.languages) {
@@ -96,7 +106,11 @@ export class TimeDetector {
         }
       }
     }
-    if (dateWords.some(w => new RegExp(`^${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i').test(text))) {
+    if (
+      dateWords.some((w) =>
+        new RegExp(`^${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i").test(text),
+      )
+    ) {
       return false;
     }
 
@@ -120,4 +134,3 @@ export class TimeDetector {
     return false;
   }
 }
-

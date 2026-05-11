@@ -1,9 +1,5 @@
 import { App, Editor, EditorRange, EditorPosition, normalizePath, TFile } from "obsidian";
-import {
-  createDailyNote,
-  getAllDailyNotes,
-  getDailyNote,
-} from "obsidian-daily-notes-interface";
+import { createDailyNote, getAllDailyNotes, getDailyNote } from "obsidian-daily-notes-interface";
 
 import { DayOfWeek } from "./settings";
 import { DateFormatter } from "./date-formatter";
@@ -26,15 +22,17 @@ const daysOfWeek: Omit<DayOfWeek, "locale-default">[] = [
 export default function getWordBoundaries(editor: Editor): EditorRange {
   const cursor = editor.getCursor();
 
-    const pos = editor.posToOffset(cursor);
-    const editorWithCM = editor as Editor & { cm: { state: { wordAt: (pos: number) => { from: number; to: number } } } };
-    const word = editorWithCM.cm.state.wordAt(pos);
-    const wordStart = editor.offsetToPos(word.from);
-    const wordEnd = editor.offsetToPos(word.to);
-    return {
-      from: wordStart,
-      to: wordEnd,
-    };
+  const pos = editor.posToOffset(cursor);
+  const editorWithCM = editor as Editor & {
+    cm: { state: { wordAt: (pos: number) => { from: number; to: number } } };
+  };
+  const word = editorWithCM.cm.state.wordAt(pos);
+  const wordStart = editor.offsetToPos(word.from);
+  const wordEnd = editor.offsetToPos(word.to);
+  return {
+    from: wordStart,
+    to: wordEnd,
+  };
 }
 
 export function getSelectedText(editor: Editor): string {
@@ -51,7 +49,7 @@ export function adjustCursor(
   editor: Editor,
   cursor: EditorPosition,
   newStr: string,
-  oldStr: string
+  oldStr: string,
 ): void {
   const cursorOffset = newStr.length - oldStr.length;
   editor.setCursor({
@@ -187,7 +185,7 @@ const ORDINAL_WORD_DICTIONARY: { [word: string]: number } = {
 };
 
 export const ORDINAL_NUMBER_PATTERN = `(?:${matchAnyPattern(
-  ORDINAL_WORD_DICTIONARY
+  ORDINAL_WORD_DICTIONARY,
 )}|[0-9]{1,2}(?:st|nd|rd|th)?)`;
 
 export function parseOrdinalNumberPattern(match: string): number {

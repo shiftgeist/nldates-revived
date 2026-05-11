@@ -16,7 +16,7 @@ export default class ContextAnalyzer {
   private plugin: NaturalLanguageDates;
   private cache: Map<string, ContextInfo> = new Map(); // Cache temporaire par fichier
   private cacheTimeout: number = 5000; // 5 secondes de cache
-  
+
   // Patterns regex pour la détection de dates (générés dynamiquement)
   private datePatterns: RegExp[] = [];
 
@@ -31,7 +31,7 @@ export default class ContextAnalyzer {
    */
   private initializeDatePatterns(): void {
     const languages = this.plugin.settings.languages;
-    
+
     // Collecter tous les mots de toutes les langues activées
     const weekdays: string[] = [];
     const todayWords: string[] = [];
@@ -44,99 +44,143 @@ export default class ContextAnalyzer {
 
     for (const lang of languages) {
       // Jours de la semaine
-      const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
       for (const day of days) {
         const dayWord = t(day, lang);
         if (dayWord && dayWord !== "NOTFOUND") {
-          weekdays.push(...dayWord.split("|").map(w => w.trim()).filter(w => w));
+          weekdays.push(
+            ...dayWord
+              .split("|")
+              .map((w) => w.trim())
+              .filter((w) => w),
+          );
         }
       }
 
       // Mots temporels courants
       const todayWord = t("today", lang);
       if (todayWord && todayWord !== "NOTFOUND") {
-        todayWords.push(...todayWord.split("|").map(w => w.trim()).filter(w => w));
+        todayWords.push(
+          ...todayWord
+            .split("|")
+            .map((w) => w.trim())
+            .filter((w) => w),
+        );
       }
 
       const tomorrowWord = t("tomorrow", lang);
       if (tomorrowWord && tomorrowWord !== "NOTFOUND") {
-        tomorrowWords.push(...tomorrowWord.split("|").map(w => w.trim()).filter(w => w));
+        tomorrowWords.push(
+          ...tomorrowWord
+            .split("|")
+            .map((w) => w.trim())
+            .filter((w) => w),
+        );
       }
 
       const yesterdayWord = t("yesterday", lang);
       if (yesterdayWord && yesterdayWord !== "NOTFOUND") {
-        yesterdayWords.push(...yesterdayWord.split("|").map(w => w.trim()).filter(w => w));
+        yesterdayWords.push(
+          ...yesterdayWord
+            .split("|")
+            .map((w) => w.trim())
+            .filter((w) => w),
+        );
       }
 
       // "in" pour les expressions relatives
       const inWord = t("in", lang);
       if (inWord && inWord !== "NOTFOUND") {
-        inWords.push(...inWord.split("|").map(w => w.trim()).filter(w => w));
+        inWords.push(
+          ...inWord
+            .split("|")
+            .map((w) => w.trim())
+            .filter((w) => w),
+        );
       }
 
       // "next" et "last"
       const nextWord = t("next", lang);
       if (nextWord && nextWord !== "NOTFOUND") {
-        nextWords.push(...nextWord.split("|").map(w => w.trim()).filter(w => w));
+        nextWords.push(
+          ...nextWord
+            .split("|")
+            .map((w) => w.trim())
+            .filter((w) => w),
+        );
       }
 
       const lastWord = t("last", lang);
       if (lastWord && lastWord !== "NOTFOUND") {
-        lastWords.push(...lastWord.split("|").map(w => w.trim()).filter(w => w));
+        lastWords.push(
+          ...lastWord
+            .split("|")
+            .map((w) => w.trim())
+            .filter((w) => w),
+        );
       }
 
       // Unités de temps
-      const timeUnitKeys = ['minute', 'hour', 'day', 'week', 'month', 'year'];
+      const timeUnitKeys = ["minute", "hour", "day", "week", "month", "year"];
       for (const unitKey of timeUnitKeys) {
         const unitWord = t(unitKey, lang);
         if (unitWord && unitWord !== "NOTFOUND") {
-          timeUnits.push(...unitWord.split("|").map(w => w.trim()).filter(w => w));
+          timeUnits.push(
+            ...unitWord
+              .split("|")
+              .map((w) => w.trim())
+              .filter((w) => w),
+          );
         }
       }
     }
 
     // Échapper les caractères spéciaux pour les regex
-    const escapeRegex = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    
+    const escapeRegex = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
     // Créer les patterns regex
     this.datePatterns = [];
 
     // Pattern 1: Jours de la semaine
     if (weekdays.length > 0) {
-      const weekdayPattern = [...new Set(weekdays.map(escapeRegex))].join('|');
+      const weekdayPattern = [...new Set(weekdays.map(escapeRegex))].join("|");
       // Utiliser \b pour les limites de mots (fonctionne pour la plupart des langues)
-      this.datePatterns.push(new RegExp(`\\b(${weekdayPattern})\\b`, 'gi'));
+      this.datePatterns.push(new RegExp(`\\b(${weekdayPattern})\\b`, "gi"));
     }
 
     // Pattern 2: Mots temporels courants (today, tomorrow, yesterday)
     const timeWords = [...todayWords, ...tomorrowWords, ...yesterdayWords];
     if (timeWords.length > 0) {
-      const timeWordPattern = [...new Set(timeWords.map(escapeRegex))].join('|');
-      this.datePatterns.push(new RegExp(`\\b(${timeWordPattern})\\b`, 'gi'));
+      const timeWordPattern = [...new Set(timeWords.map(escapeRegex))].join("|");
+      this.datePatterns.push(new RegExp(`\\b(${timeWordPattern})\\b`, "gi"));
     }
 
     // Pattern 3: Expressions relatives "dans X jours/semaines/mois"
     if (inWords.length > 0 && timeUnits.length > 0) {
-      const inPattern = [...new Set(inWords.map(escapeRegex))].join('|');
-      const timeUnitPattern = [...new Set(timeUnits.map(escapeRegex))].join('|');
-      this.datePatterns.push(new RegExp(`\\b(${inPattern})\\s+\\d+\\s+(${timeUnitPattern})\\b`, 'gi'));
+      const inPattern = [...new Set(inWords.map(escapeRegex))].join("|");
+      const timeUnitPattern = [...new Set(timeUnits.map(escapeRegex))].join("|");
+      this.datePatterns.push(
+        new RegExp(`\\b(${inPattern})\\s+\\d+\\s+(${timeUnitPattern})\\b`, "gi"),
+      );
     }
 
     // Pattern 4: Expressions "next/last weekday/week/month/year"
     const prefixWords = [...nextWords, ...lastWords];
     if (prefixWords.length > 0) {
-      const prefixPattern = [...new Set(prefixWords.map(escapeRegex))].join('|');
-      
+      const prefixPattern = [...new Set(prefixWords.map(escapeRegex))].join("|");
+
       // Pour les jours de la semaine
       if (weekdays.length > 0) {
-        const weekdayPattern = [...new Set(weekdays.map(escapeRegex))].join('|');
-        this.datePatterns.push(new RegExp(`\\b(${prefixPattern})\\s+(${weekdayPattern})\\b`, 'gi'));
+        const weekdayPattern = [...new Set(weekdays.map(escapeRegex))].join("|");
+        this.datePatterns.push(new RegExp(`\\b(${prefixPattern})\\s+(${weekdayPattern})\\b`, "gi"));
       }
-      
+
       // Pour les unités de temps
       if (timeUnits.length > 0) {
-        const timeUnitPattern = [...new Set(timeUnits.map(escapeRegex))].join('|');
-        this.datePatterns.push(new RegExp(`\\b(${prefixPattern})\\s+(${timeUnitPattern})\\b`, 'gi'));
+        const timeUnitPattern = [...new Set(timeUnits.map(escapeRegex))].join("|");
+        this.datePatterns.push(
+          new RegExp(`\\b(${prefixPattern})\\s+(${timeUnitPattern})\\b`, "gi"),
+        );
       }
     }
   }
@@ -180,7 +224,7 @@ export default class ContextAnalyzer {
       const metadata = this.app.metadataCache.getFileCache(file);
       if (metadata) {
         if (metadata.tags) {
-          context.tags = metadata.tags.map(tag => tag.tag);
+          context.tags = metadata.tags.map((tag) => tag.tag);
         }
 
         // Extraire le titre depuis les frontmatter ou le premier titre
@@ -194,10 +238,10 @@ export default class ContextAnalyzer {
       // Analyser le contexte autour du curseur
       const content = editor.getValue();
       const lines = content.split("\n");
-      
+
       const startLine = Math.max(0, cursorLine - CONTEXT_LINES);
       const endLine = Math.min(lines.length - 1, cursorLine + CONTEXT_LINES);
-      
+
       const contextLines = lines.slice(startLine, endLine + 1);
       const contextText = contextLines.join("\n");
 
@@ -209,7 +253,6 @@ export default class ContextAnalyzer {
       setTimeout(() => {
         this.cache.delete(cacheKey);
       }, this.cacheTimeout);
-
     } catch (error) {
       console.error("Erreur lors de l'analyse du contexte:", error);
     }
@@ -232,12 +275,12 @@ export default class ContextAnalyzer {
     if (!dateStr || dateStr.length === 0) {
       return dateStr;
     }
-    
+
     const trimmed = dateStr.trim();
     if (trimmed.length === 0) {
       return trimmed;
     }
-    
+
     // Capitaliser la première lettre (gère les caractères Unicode)
     return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
   }

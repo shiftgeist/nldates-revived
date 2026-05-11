@@ -36,6 +36,8 @@ export interface NLDSettings {
   modalToggleLink: boolean;
   modalMomentFormat: string;
 
+  roundToNearest15Min: boolean;
+
   // Smart suggestions
   enableSmartSuggestions: boolean;
   enableHistorySuggestions: boolean;
@@ -53,7 +55,7 @@ export const DEFAULT_SETTINGS: NLDSettings = {
   weekStart: "locale-default",
   languages: ["en"],
 
-  english: true,  // Synchronized with languages: ["en"]
+  english: true, // Synchronized with languages: ["en"]
   japanese: false,
   french: false,
   german: false,
@@ -66,21 +68,15 @@ export const DEFAULT_SETTINGS: NLDSettings = {
   modalToggleLink: false,
   modalMomentFormat: "YYYY-MM-DD HH:mm",
 
+  roundToNearest15Min: false,
+
   // Smart suggestions
   enableSmartSuggestions: true,
   enableHistorySuggestions: true,
   enableContextSuggestions: true,
 };
 
-const weekdays = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-];
+const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 export class NLDSettingsTab extends PluginSettingTab {
   plugin: NaturalLanguageDates;
@@ -111,7 +107,7 @@ export class NLDSettingsTab extends PluginSettingTab {
           .onChange(async (value) => {
             this.plugin.settings.format = value || "YYYY-MM-DD";
             await this.plugin.saveSettings();
-          })
+          }),
       );
 
     new Setting(containerEl)
@@ -135,7 +131,13 @@ export class NLDSettingsTab extends PluginSettingTab {
     this.createLanguageSetting(containerEl, "Japanese", "japanese", "ja");
     this.createLanguageSetting(containerEl, "French", "french", "fr");
     this.createLanguageSetting(containerEl, "German", "german", "de", "partially supported");
-    this.createLanguageSetting(containerEl, "Portuguese", "portuguese", "pt", "partially supported");
+    this.createLanguageSetting(
+      containerEl,
+      "Portuguese",
+      "portuguese",
+      "pt",
+      "partially supported",
+    );
     this.createLanguageSetting(containerEl, "Dutch", "dutch", "nl", "under development");
     this.createLanguageSetting(containerEl, "Spanish", "spanish", "es");
     this.createLanguageSetting(containerEl, "Italian", "italian", "it");
@@ -152,7 +154,7 @@ export class NLDSettingsTab extends PluginSettingTab {
           .onChange(async (value) => {
             this.plugin.settings.timeFormat = value || "HH:mm";
             await this.plugin.saveSettings();
-          })
+          }),
       );
 
     new Setting(containerEl)
@@ -165,7 +167,17 @@ export class NLDSettingsTab extends PluginSettingTab {
           .onChange(async (value) => {
             this.plugin.settings.separator = value;
             await this.plugin.saveSettings();
-          })
+          }),
+      );
+
+    new Setting(containerEl)
+      .setName("Round time to nearest 15 minutes")
+      .setDesc("When a time is parsed, round it to the nearest 15-minute interval")
+      .addToggle((toggle) =>
+        toggle.setValue(this.plugin.settings.roundToNearest15Min).onChange(async (value) => {
+          this.plugin.settings.roundToNearest15Min = value;
+          await this.plugin.saveSettings();
+        }),
       );
 
     new Setting(containerEl).setHeading().setName("Date autosuggest");
@@ -173,29 +185,23 @@ export class NLDSettingsTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("Enable date autosuggest")
       .setDesc(
-        `Input dates with natural language. Open the suggest menu with ${this.plugin.settings.autocompleteTriggerPhrase}`
+        `Input dates with natural language. Open the suggest menu with ${this.plugin.settings.autocompleteTriggerPhrase}`,
       )
       .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.isAutosuggestEnabled)
-          .onChange(async (value) => {
-            this.plugin.settings.isAutosuggestEnabled = value;
-            await this.plugin.saveSettings();
-          })
+        toggle.setValue(this.plugin.settings.isAutosuggestEnabled).onChange(async (value) => {
+          this.plugin.settings.isAutosuggestEnabled = value;
+          await this.plugin.saveSettings();
+        }),
       );
 
     new Setting(containerEl)
       .setName("Add dates as link?")
-      .setDesc(
-        "If enabled, dates created via autosuggest will be wrapped in [[wikilinks]]"
-      )
+      .setDesc("If enabled, dates created via autosuggest will be wrapped in [[wikilinks]]")
       .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.autosuggestToggleLink)
-          .onChange(async (value) => {
-            this.plugin.settings.autosuggestToggleLink = value;
-            await this.plugin.saveSettings();
-          })
+        toggle.setValue(this.plugin.settings.autosuggestToggleLink).onChange(async (value) => {
+          this.plugin.settings.autosuggestToggleLink = value;
+          await this.plugin.saveSettings();
+        }),
       );
 
     new Setting(containerEl)
@@ -208,68 +214,61 @@ export class NLDSettingsTab extends PluginSettingTab {
           .onChange(async (value) => {
             this.plugin.settings.autocompleteTriggerPhrase = value.trim();
             await this.plugin.saveSettings();
-          })
+          }),
       );
 
     new Setting(containerEl).setHeading().setName("Smart suggestions");
 
     new Setting(containerEl)
       .setName("Enable smart suggestions")
-      .setDesc(
-        "Enable intelligent suggestions based on your usage history and document context"
-      )
+      .setDesc("Enable intelligent suggestions based on your usage history and document context")
       .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.enableSmartSuggestions)
-          .onChange(async (value) => {
-            this.plugin.settings.enableSmartSuggestions = value;
-            await this.plugin.saveSettings();
-          })
+        toggle.setValue(this.plugin.settings.enableSmartSuggestions).onChange(async (value) => {
+          this.plugin.settings.enableSmartSuggestions = value;
+          await this.plugin.saveSettings();
+        }),
       );
 
     new Setting(containerEl)
       .setName("History-based suggestions")
-      .setDesc(
-        "Learn from your frequently used date patterns and prioritize them in suggestions"
-      )
+      .setDesc("Learn from your frequently used date patterns and prioritize them in suggestions")
       .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.enableHistorySuggestions)
-          .onChange(async (value) => {
-            this.plugin.settings.enableHistorySuggestions = value;
-            await this.plugin.saveSettings();
-          })
+        toggle.setValue(this.plugin.settings.enableHistorySuggestions).onChange(async (value) => {
+          this.plugin.settings.enableHistorySuggestions = value;
+          await this.plugin.saveSettings();
+        }),
       );
 
     new Setting(containerEl)
       .setName("Context-based suggestions")
-      .setDesc(
-        "Suggest dates based on dates already present in the current document"
-      )
+      .setDesc("Suggest dates based on dates already present in the current document")
       .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.enableContextSuggestions)
-          .onChange(async (value) => {
-            this.plugin.settings.enableContextSuggestions = value;
-            await this.plugin.saveSettings();
-          })
+        toggle.setValue(this.plugin.settings.enableContextSuggestions).onChange(async (value) => {
+          this.plugin.settings.enableContextSuggestions = value;
+          await this.plugin.saveSettings();
+        }),
       );
   }
 
-  protected createLanguageSetting(containerEl: HTMLElement, text: string, settingKey: keyof NLDSettings, code: string, note?: string) : Setting {
+  protected createLanguageSetting(
+    containerEl: HTMLElement,
+    text: string,
+    settingKey: keyof NLDSettings,
+    code: string,
+    note?: string,
+  ): Setting {
     note = note ? ` (${note})` : "";
     return new Setting(containerEl)
       .setName(text)
       .setDesc(`Whether to parse ${text} or not` + note)
-      .addToggle(l =>
-        l
-          .setValue(this.plugin.settings[settingKey] as boolean)
-          .onChange(async (v) => {
-            (this.plugin.settings[settingKey] as boolean) = v;
-            this.editLanguages(code, v);
-            await this.plugin.saveSettings();
-            this.plugin.resetParser();
-          }));
+      .addToggle((l) =>
+        l.setValue(this.plugin.settings[settingKey] as boolean).onChange(async (v) => {
+          (this.plugin.settings[settingKey] as boolean) = v;
+          this.editLanguages(code, v);
+          await this.plugin.saveSettings();
+          this.plugin.resetParser();
+        }),
+      );
   }
 
   protected editLanguages(code: string, enabled: boolean): void {

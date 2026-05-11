@@ -21,10 +21,10 @@ export function getParseCommand(plugin: NaturalLanguageDates, mode: string): voi
   if (dateRange) {
     // C'est une plage de dates
     let newStr = "";
-    
+
     // Si on a une liste de dates, générer une liste de liens au lieu d'une plage
     if (dateRange.dateList && dateRange.dateList.length > 0) {
-      const dateLinks = dateRange.dateList.map(moment => {
+      const dateLinks = dateRange.dateList.map((moment) => {
         const formatted = moment.format(plugin.settings.format);
         if (mode == "replace") {
           return `[[${formatted}]]`;
@@ -34,16 +34,16 @@ export function getParseCommand(plugin: NaturalLanguageDates, mode: string): voi
           return formatted;
         }
       });
-      newStr = dateLinks.join(', ');
+      newStr = dateLinks.join(", ");
     } else {
       // Fallback vers l'ancien comportement (plage)
       const startFormatted = dateRange.startMoment.format(plugin.settings.format);
       const endFormatted = dateRange.endMoment.format(plugin.settings.format);
-      
+
       // Obtenir la traduction de "to" selon la langue principale
-      const primaryLang = plugin.settings.languages[0] || 'en';
-      const toTranslation = t("to", primaryLang).split('|')[0]; // Prendre la première variante
-      
+      const primaryLang = plugin.settings.languages[0] || "en";
+      const toTranslation = t("to", primaryLang).split("|")[0]; // Prendre la première variante
+
       if (mode == "replace") {
         // Générer des liens pour la plage : [[start]] to [[end]]
         newStr = `[[${startFormatted}]] ${toTranslation} [[${endFormatted}]]`;
@@ -58,7 +58,7 @@ export function getParseCommand(plugin: NaturalLanguageDates, mode: string): voi
         newStr = `${startFormatted} ${toTranslation} ${endFormatted}`;
       }
     }
-    
+
     editor.replaceSelection(newStr);
     adjustCursor(editor, cursor, newStr, selectedText);
     editor.focus();
@@ -86,15 +86,15 @@ export function getParseCommand(plugin: NaturalLanguageDates, mode: string): voi
   if (mode == "replace") {
     // C'est le mode par défaut (Create Link)
     if (hasTime) {
-        // CAS HYBRIDE : [[Date]] Heure
-        const datePart = date.moment.format(plugin.settings.format);
-        // Si l'utilisateur n'a pas mis de format d'heure, on force HH:mm par sécurité
-        const timePart = date.moment.format(plugin.settings.timeFormat || "HH:mm");
-        
-        newStr = `[[${datePart}]] ${timePart}`;
+      // CAS HYBRIDE : [[Date]] Heure
+      const datePart = date.moment.format(plugin.settings.format);
+      // Si l'utilisateur n'a pas mis de format d'heure, on force HH:mm par sécurité
+      const timePart = date.moment.format(plugin.settings.timeFormat || "HH:mm");
+
+      newStr = `[[${datePart}]] ${timePart}`;
     } else {
-        // CAS CLASSIQUE : [[Date]]
-        newStr = `[[${date.formattedString}]]`;
+      // CAS CLASSIQUE : [[Date]]
+      newStr = `[[${date.formattedString}]]`;
     }
   } else if (mode == "link") {
     // Lien Markdown standard [texte](date)
@@ -113,11 +113,7 @@ export function getParseCommand(plugin: NaturalLanguageDates, mode: string): voi
   editor.focus();
 }
 
-export function insertMomentCommand(
-  plugin: NaturalLanguageDates,
-  date: Date,
-  format: string
-) {
+export function insertMomentCommand(plugin: NaturalLanguageDates, date: Date, format: string) {
   const { workspace } = plugin.app;
   const activeView = workspace.getActiveViewOfType(MarkdownView);
 

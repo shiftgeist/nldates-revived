@@ -16,7 +16,7 @@ export default class DatePickerModal extends Modal {
     let dateInput = "";
     let momentFormat = this.plugin.settings.modalMomentFormat;
     let insertAsLink = this.plugin.settings.modalToggleLink;
-    
+
     // Moment.js format string (technical format, not UI text)
     const MOMENT_FORMAT_PLACEHOLDER = "YYYY-MM-DD HH:mm";
 
@@ -38,7 +38,7 @@ export default class DatePickerModal extends Modal {
         parsedDateString = generateMarkdownLink(
           this.app,
           parsedDateString,
-          shouldIncludeAlias ? cleanDateInput : undefined
+          shouldIncludeAlias ? cleanDateInput : undefined,
         );
       }
 

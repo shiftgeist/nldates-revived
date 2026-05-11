@@ -28,11 +28,10 @@ export class DateFormatter {
     date: Date,
     dateFormat: string,
     timeFormat: string,
-    separator: string = " "
+    separator: string = " ",
   ): string {
     const dateStr = this.format(date, dateFormat);
     const timeStr = this.format(date, timeFormat);
     return `${dateStr}${separator}${timeStr}`;
   }
 }
-

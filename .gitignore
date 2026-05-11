@@ -21,6 +21,9 @@ Thumbs.db
 
 # Build outputs
 dist/
+main.js
+data.json
+history.json
 *.js.map
 
 # Test outputs
